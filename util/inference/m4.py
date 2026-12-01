@@ -1,4 +1,4 @@
-"""PyTorch deployment on Apple silicon, using the complete Torch SSD operator."""
+'CPU and MPS inference.'
 import copy
 import os
 from pathlib import Path
@@ -8,18 +8,13 @@ import torch
 
 
 def load_model(config, checkpoint, *, device="cpu", ema=True, fuse=True):
-    """Load a classification checkpoint strictly before folding batch norms.
-
-    Inputs are ImageNet-normalized NCHW tensors. This eager PyTorch backend
-    supports CPU and Metal (MPS); it is not a CoreML/ANE export.
-    """
+    'Load a model for CPU or MPS inference.'
     device = torch.device(device)
     if device.type not in {"cpu", "mps"}:
         raise ValueError("Apple deployment supports device='cpu' or 'mps'")
     if device.type == "mps" and not torch.backends.mps.is_available():
         raise RuntimeError("MPS is not available; use an Apple silicon Mac and an MPS-enabled PyTorch")
-    # CUDA Haar kernels cannot run on CPU/Metal. This is the same wavelet
-    # transform evaluated with native PyTorch convolution operators.
+    # Use PyTorch wavelet operators on CPU and MPS.
     os.environ["MOBILEMAMBA_WAVELET_IMPL"] = "orig"
     config_path = Path(config)
     if not config_path.is_file():

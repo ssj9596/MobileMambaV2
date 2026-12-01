@@ -1,10 +1,4 @@
-"""CUDA deployment: strict loading, Fast Haar, BN and merge/norm fusion.
-
-Training constructors are unchanged. Call the returned model inside
-``torch.inference_mode()``. Inputs must already be normalized NCHW tensors on
-the selected CUDA device, in the requested precision. This module intentionally
-does not enable torch.compile, CUDA Graphs, or alternative SSD implementations.
-"""
+'CUDA inference utilities.'
 
 from argparse import Namespace
 from contextlib import contextmanager
@@ -15,7 +9,7 @@ from pathlib import Path
 import sys
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CLASSIFICATION_VARIANTS = (
     "T1", "T1s", "T2", "T2s", "T4", "T4s", "S6", "S6s",
     "B1", "B1s", "B2", "B2s", "B4", "B4s", "L1", "L2", "L3",
@@ -46,12 +40,7 @@ def _environment(name, value):
 
 
 def build_loaded_model(variant, *, kind="classification", weights=None):
-    """Return an unfused FP32 CPU model and its recipe, with strict loading.
-
-Classification checkpoints may contain ``net_E`` (preferred), ``net``, or a
-plain state dictionary. DINOv3 backbones use their released state dictionary.
-No keys are dropped and no missing weights are initialized silently.
-"""
+    'Load a model and its checkpoint.'
     import torch
     from model import get_model
 
@@ -69,8 +58,7 @@ No keys are dropped and no missing weights are initialized silently.
     filename = f"mobilemambav2_{variant.lower()}" + ("_dinov3" if kind == "distillation" else "") + ".pth"
     path = Path(weights).expanduser() if weights is not None else ROOT / "weights" / kind / variant / filename
     path = path.resolve(strict=True)
-    # Explicit original kernels for an unfused reference; do not change process
-    # defaults used by a later training constructor.
+    # Construct the unfused reference without changing process defaults.
     with _environment("MOBILEMAMBA_WAVELET_IMPL", "orig"):
         model = get_model(cfg)
     state = torch.load(path, map_location="cpu", weights_only=True)
@@ -107,8 +95,7 @@ def _load_fast_haar(device):
         for name in ("haar2d", "ihaar2d", "haar2d_double", "ihaar2d_double"):
             if not callable(getattr(haar, name, None)):
                 raise ImportError(f"The installed WTConv does not expose {name}")
-        # Build/test outside timing. The upstream kernel autodetection otherwise
-        # reads physical GPU 0, which may differ from the selected device.
+        # Compile kernels on the selected device before timing.
         major, minor = torch.cuda.get_device_capability(device)
         build_path = str(Path(sys.executable).parent) + os.pathsep + os.environ.get("PATH", "")
         with _environment("TORCH_CUDA_ARCH_LIST", f"{major}.{minor}"), _environment("PATH", build_path):
@@ -121,7 +108,7 @@ def _load_fast_haar(device):
     except Exception as exc:
         raise RuntimeError(
             "Fast Haar is required by the CUDA deployment backend. Install the "
-            "compatible pinned kernels with `python tools/install_fast_haar.py` "
+            "compatible pinned kernels with `python util/inference/install_fast_haar.py` "
             "and provide a CUDA toolkit with nvcc plus a C++ compiler. "
             "No slower backend was selected automatically. "
             f"Original error: {exc}"
@@ -135,14 +122,7 @@ def _load_fast_haar(device):
 
 def prepare_cuda_model(model, *, device="cuda:0", precision="fp32", fast_haar=True,
                        fuse_bn=True, scan="flip", optimization="optimized"):
-    """Prepare a strictly loaded CPU model, and return model plus backend details.
-
-    Defaults enable Fast Haar, BN fusion, fused direction-merge/RMSNorm and
-    native-dtype attention. ``optimization='original'`` disables the latter two
-    for comparison. Both modes retain the stock fused Mamba2 SSD implementation.
-    Only original mode uses the process-wide scan setting; optimized mode binds
-    flip scanning to this instance without changing the training scan default.
-"""
+    'Configure inference kernels and fuse batch normalization.'
     _check_precision_mode(precision, optimization)
     import torch
     from model.mobilemamba.mobilemamba import MBWTConv2d, replace_batchnorm

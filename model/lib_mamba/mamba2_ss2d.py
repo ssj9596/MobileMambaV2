@@ -14,15 +14,7 @@ _MAMBA2_SS2D_RUNTIME_LOGGED = False
 
 
 def _bidi_use_flip() -> bool:
-    """Env-var switch.
-
-    ``MOBILEMAMBA_BIDI_USE_FLIP=1`` makes the k=2 bidirectional scan/merge use
-    plain ``torch.flip``+``torch.stack``+add instead of the Triton kernels
-    (``cross_scan_fn_k2``/``cross_merge_fn_k2``). Mathematically identical for
-    k=2 — the Triton kernel reorders memory once, while flip emits a contiguous
-    copy. The default (Triton) tends to win at large batch/long seq; flip can
-    win when L is small enough that Triton's launch overhead dominates.
-    """
+    'Select flip-based bidirectional scan and merge.'
     return os.environ.get("MOBILEMAMBA_BIDI_USE_FLIP", "0").strip().lower() in ("1", "true", "yes", "on")
 
 
@@ -105,14 +97,7 @@ class Mamba2SS2D(nn.Module):
         self.pre_scan_dim = self.d_inner + 2 * self.ngroups * self.d_state
         self.scan_param_dim = 2 * self.ngroups * self.d_state + self.nheads
 
-        # stem_mode: "conv2d_bn" (default, original behavior), "linear" (no BN
-        # via plain Linear + reshape), or "conv1x1" (no BN via 1×1 Conv2d).
-        # All produce the same algebraic mapping (C → d_inner+pre_scan_dim) but:
-        #   conv2d_bn: Conv2d(1×1) + BN → BN-folded at inference (same as default)
-        #   linear:    nn.Linear on (B,L,C); needs flatten/transpose around it
-        #   conv1x1:   nn.Conv2d(1×1) with bias; stays in (B,C,H,W), no reshape
-        # `conv1x1` is the same algebra as `linear` but skips the 2 reshapes,
-        # closing the perf gap to FLA Mamba2-Bidi's linear stem.
+        # Use a 1x1 convolution for spatial inputs.
         if stem_mode not in ("conv2d_bn", "linear", "conv1x1"):
             raise ValueError(
                 f"stem_mode must be 'conv2d_bn'|'linear'|'conv1x1', got {stem_mode!r}."
@@ -213,9 +198,7 @@ class Mamba2SS2D(nn.Module):
 
         bidi_force_torch = not x.is_cuda or _bidi_use_flip()
         if bidi_force_torch:
-            # Inline flip+stack — skips `cross_scan_fn_k2`'s `torch.autograd.Function`
-            # wrapper plus the Python-side branch checks in `cross_scan_fwd`. For
-            # k=2 this is mathematically identical, just ~3% faster at our short L.
+            # Scan both directions with flip and stack.
             flat = scan_feat.flatten(2)                                   # (B, C, L)
             scanned = torch.stack([flat, flat.flip(dims=[-1])], dim=1).contiguous()
         else:
@@ -243,11 +226,7 @@ class Mamba2SS2D(nn.Module):
 
         A = -torch.exp(self.A_log.float())  # (K, nheads)
 
-        # Fold the K branches into the head dimension so a single
-        # mamba_chunk_scan_combined call processes both directions in parallel.
-        # K branches are concatenated along nheads (and ngroups for B/C); since
-        # mamba2 heads are independent, this is mathematically equivalent to the
-        # per-branch loop but avoids the Python-level kernel launch serialization.
+        # Batch both scan directions along the head dimension.
         x_par = rearrange(x_raw, "b k d l -> b l (k d)")  # (B, L, K*d_inner)
         x_par = rearrange(x_par, "b l (kh p) -> b l kh p", p=self.headdim)  # (B, L, K*nheads, headdim)
         dt_par = rearrange(dt_raw, "b k h l -> b l (k h)")  # (B, L, K*nheads)
@@ -272,9 +251,7 @@ class Mamba2SS2D(nn.Module):
 
         y = rearrange(y_par, "b l (k h) p -> b k (h p) l", k=branches).contiguous()
         if bidi_force_torch:
-            # Inline merge: branches[0] + branches[1] flipped along seq dim.
-            # Mathematically identical to cross_merge_fn_k2(force_torch=True),
-            # without the autograd.Function wrapper overhead.
+            # Flip the reverse sequence before merging directions.
             y = (y[:, 0] + y[:, 1].flip(dims=[-1]))                       # (B, d_inner, L)
             y = y.view(batch_size, self.d_inner, height, width)
         else:
@@ -310,9 +287,7 @@ class Mamba2SS2D(nn.Module):
 
 
     def _forward_loop(self, x: torch.Tensor) -> torch.Tensor:
-        """Reference implementation that calls mamba_chunk_scan_combined once
-        per K branch in a Python for-loop. Kept for numerical-equivalence tests
-        against the parallel forward(); not used at runtime."""
+        'Reference scan with one call per direction.'
         input_was_channel_first = self.channel_first
         if not input_was_channel_first:
             x = x.permute(0, 3, 1, 2).contiguous()
@@ -336,9 +311,7 @@ class Mamba2SS2D(nn.Module):
 
         bidi_force_torch = not x.is_cuda or _bidi_use_flip()
         if bidi_force_torch:
-            # Inline flip+stack — skips `cross_scan_fn_k2`'s `torch.autograd.Function`
-            # wrapper plus the Python-side branch checks in `cross_scan_fwd`. For
-            # k=2 this is mathematically identical, just ~3% faster at our short L.
+            # Scan both directions with flip and stack.
             flat = scan_feat.flatten(2)                                   # (B, C, L)
             scanned = torch.stack([flat, flat.flip(dims=[-1])], dim=1).contiguous()
         else:

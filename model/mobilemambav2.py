@@ -93,9 +93,7 @@ class MambaVisionAttention(nn.Module):
 
     def forward(self, x):
         b, n, c = x.shape
-        # sm_80 (A800/A100) bf16 cublasGemmEx requires m%16==0, but
-        # m=batch*num_windows can be small (e.g. 4). Run attention in fp32
-        # with autocast disabled on sm_80 only (sm_90 keeps the fast bf16 path).
+        # Use FP32 attention for small windows on sm_80.
         sm80 = (x.is_cuda and torch.cuda.get_device_capability(x.device)[0] < 9)
         if sm80:
             orig_dtype = x.dtype
@@ -257,10 +255,7 @@ class Block(nn.Module):
             x = self.ffn1(self.dw1(self.mixer(self.ffn0(self.dw0(x)))))
             return shortcut + self.drop_path(x)
 
-        # VMamba-like split stochastic depth: independently sample the two
-        # main residual branches (token mixer and post-mixer FFN). The outer
-        # block skip remains deterministic, so split/all are exactly
-        # equivalent when drop_path=0 or during evaluation.
+        # Sample stochastic depth independently for the mixer and FFN.
         x = self.ffn0(self.dw0(x))
         x = x + self.drop_path(self.mixer.m(x))
         x = self.dw1(x)

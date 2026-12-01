@@ -14,7 +14,7 @@ import tempfile
 import time
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 
@@ -93,7 +93,7 @@ def run(args, result):
     os.environ["TORCH_ALLOW_TF32_CUBLAS_OVERRIDE"] = "1" if args.matmul_tf32 == "on" else "0"
     import torch
     import triton
-    from deployment.cuda import build_loaded_model, prepare_cuda_model
+    from util.inference.cuda import build_loaded_model, prepare_cuda_model
 
     device = torch.device(args.device)
     if device.type != "cuda" or not torch.cuda.is_available():

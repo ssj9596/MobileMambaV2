@@ -56,15 +56,13 @@ def _warn(message):
 def _atomic_write(path, write):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    # There is one writer (global rank zero) per run. A fixed scratch slot is
-    # reused after interruption instead of accumulating multi-GB temporary files.
+    # Reuse a single scratch slot for rank-zero checkpoint writes.
     temporary = path.with_name('.' + path.name + '.tmp')
     try:
         with open(temporary, 'wb') as stream:
             write(stream)
             stream.flush()
-            # Use the master's clock on both filesystems so a leftover local
-            # copy can never replace a more recently committed shared slot.
+            # Compare checkpoint timestamps using the same clock.
             stamp = time.time_ns()
             os.utime(stream.fileno(), ns=(stamp, stamp))
             os.fsync(stream.fileno())
@@ -93,12 +91,7 @@ def _remove_fallback(path):
 
 
 def save_checkpoint_slots(logdir, checkpoint_info, *, is_best, is_best_ema, fallback_dir=None):
-    """Save latest/full and best/weights only; return each slot's actual location.
-
-    Local copies are emergency storage on the master node, not shared storage.
-    Failed best saves are retried even when subsequent epochs are not new bests.
-    Unrelated serialization/programming errors still propagate.
-    """
+    'Save the latest checkpoint and best model weights.'
     primary = Path(logdir)
     fallback = Path(fallback_dir) if fallback_dir is not None else checkpoint_fallback_dir(logdir)
     if os.path.abspath(primary) == os.path.abspath(fallback):
@@ -109,8 +102,7 @@ def save_checkpoint_slots(logdir, checkpoint_info, *, is_best, is_best_ema, fall
     if is_best_ema and checkpoint_info.get('net_E') is not None:
         updates['net_E.pth'] = checkpoint_info['net_E']
     locations = {}
-    # Save best weights before latest so a serialized recorder does not get ahead
-    # of successfully saved best weights under ordinary successful I/O.
+    # Save best weights before recording them in the latest checkpoint.
     for name in ('net.pth', 'net_E.pth', 'latest_ckpt.pth'):
         destination, local = primary / name, fallback / name
         if name not in updates and not local.is_file():
@@ -123,8 +115,7 @@ def save_checkpoint_slots(logdir, checkpoint_info, *, is_best, is_best_ema, fall
             if name in updates:
                 _atomic_write(destination, lambda stream: torch.save(updates[name], stream))
             else:
-                # An earlier best exists only on the local disk; retain its exact
-                # weights rather than substituting the current, worse model.
+                # Retain the previous best weights from local storage.
                 _copy_to(local, destination)
             locations[name] = str(destination)
             if local.is_file():

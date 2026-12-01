@@ -1,9 +1,4 @@
-"""Exact Mamba2 operators for CPU/MPS; CUDA keeps the upstream Triton kernels.
-
-The chunked computation implements the SSD recurrence from
-https://arxiv.org/abs/2405.21060, including its state, decay and skip terms.
-It does not use the simplified operator employed for FLOPs tracing.
-"""
+'PyTorch Mamba2 operators for CPU and MPS.'
 import torch
 from torch import nn
 from torch.nn import functional as F

@@ -74,8 +74,7 @@ class HFDINOv3ViTWrapper(Module):
         if not (path / "config.json").is_file():
             raise FileNotFoundError(f"HF teacher directory has no config.json: {path}")
         load_dtype = torch.float32 if force_float32 else dtype
-        # ``dtype`` is the current Transformers spelling.  Keep a fallback for
-        # older versions used by some Lightly environments.
+        # Support both Transformers dtype argument names.
         try:
             model = AutoModel.from_pretrained(
                 str(path), local_files_only=True, dtype=load_dtype
@@ -112,10 +111,6 @@ class HFDINOv3ViTWrapper(Module):
         patch_h = height // self._patch_size
         patch_w = width // self._patch_size
 
-        # BF16 is the normal path.  On the current A800 stack it requires
-        # TORCH_BLAS_PREFER_CUBLASLT=1, which the project runner sets before
-        # importing torch.  ``force_float32`` remains available only as a
-        # diagnostic fallback.
         if self._force_float32 and x.device.type in {"cuda", "cpu"}:
             autocast = torch.autocast(device_type=x.device.type, enabled=False)
         else:
@@ -126,9 +121,7 @@ class HFDINOv3ViTWrapper(Module):
 
         sequence = _get_output_field(output, "last_hidden_state")
         if not self._force_float32 and self._output_dtype is not None:
-            # Some Transformer LayerNorm kernels return FP32 under an outer
-            # autocast context even when the checkpoint is BF16.  Keep the
-            # teacher feature contract explicitly BF16 for the v3 loss.
+            # Match the teacher feature dtype expected by the loss.
             sequence = sequence.to(self._output_dtype)
         expected_patches = patch_h * patch_w
         prefix = 1 + self._num_register_tokens

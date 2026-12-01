@@ -112,7 +112,7 @@ python -m pip install 'https://github.com/state-spaces/mamba/releases/download/v
 Obtain `ILSVRC2012_img_train.tar`, `ILSVRC2012_img_val.tar` and `ILSVRC2012_devkit_t12.tar.gz` from [ImageNet](https://www.image-net.org/challenges/LSVRC/2012/2012-downloads.php), then convert them to LMDB:
 
 ```sh
-python tools/prepare_data.py imagenet --archives /path/to/ilsvrc2012
+python data/prepare.py imagenet --archives /path/to/ilsvrc2012
 ```
 
 The classification commands use this layout:
@@ -123,7 +123,7 @@ data/imagenet/
   val.lmdb
 ```
 
-For existing LMDBs or image folders, see [dataset preparation](https://github.com/ssj9596/MobileMambaV2/blob/main/docs/data.md).
+For existing LMDBs or image folders, see [dataset preparation](https://github.com/ssj9596/MobileMambaV2/blob/main/data/README.md).
 
 ## Training
 
@@ -172,7 +172,7 @@ export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 
 ```sh
 # prepare dataset
-python tools/prepare_data.py coco
+python data/prepare.py coco
 # train the model
 det_tools=$(python -c "import pathlib,mmdet; print(pathlib.Path(mmdet.__file__).parent/'.mim/tools')")
 bash "$det_tools/dist_train.sh" configs/COCO/MaskRCNN/B1/config.py 8 --work-dir runs/maskrcnn-b1
@@ -182,7 +182,7 @@ bash "$det_tools/dist_train.sh" configs/COCO/MaskRCNN/B1/config.py 8 --work-dir 
 
 ```sh
 # prepare dataset
-python tools/prepare_data.py ade20k
+python data/prepare.py ade20k
 # train the model
 seg_tools=$(python -c "import pathlib,mmseg; print(pathlib.Path(mmseg.__file__).parent/'.mim/tools')")
 bash "$seg_tools/dist_train.sh" configs/ADE20K/DeepLabV3/B4/config.py 8 --work-dir runs/deeplabv3-b4
@@ -193,7 +193,7 @@ bash "$seg_tools/dist_train.sh" configs/ADE20K/DeepLabV3/B4/config.py 8 --work-d
 ## Training
 
 ```sh
-python tools/prepare_data.py metaworld
+python data/prepare.py metaworld
 task=drawer-open
 encoder=l1_dino_w866
 demo="data/metaworld-expert-v1.0/${task}-v2-goal-observable.pickle"

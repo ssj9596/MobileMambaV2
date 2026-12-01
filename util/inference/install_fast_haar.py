@@ -1,9 +1,4 @@
-"""Install the compatible official WTConv Haar kernels in the current environment.
-
-The upstream repository does not have Python packaging metadata. This script
-packages its unchanged fast_wtconv directory from a fixed upstream revision.
-CUDA compilation happens at first use and requires nvcc and a C++ compiler.
-"""
+'Install Fast Haar kernels.'
 
 import argparse
 from pathlib import Path

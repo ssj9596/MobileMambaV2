@@ -166,12 +166,7 @@ def _expand_group_dim(tensor, target_heads):
 
 @contextmanager
 def _flops_safe_patches():
-	"""Temporarily replace Triton-based Mamba2 ops with PyTorch fallbacks for FLOPs tracing.
-
-	fvcore's FlopCountAnalysis uses torch.jit.trace which cannot handle Triton kernels.
-	This context manager monkey-patches the problematic forward methods with pure-PyTorch
-	equivalents so that tracing succeeds and FLOPs can be counted.
-	"""
+	'Use PyTorch operators for FLOPs tracing.'
 	originals = []
 
 	def _patch(module_name, attr_name, replacement):
@@ -326,8 +321,7 @@ def print_networks(models, size, logger, measure_speed=False, speed_bs=256):
 			result += '[GFLOPs: {:.3f}G]\n'.format(gflops)
 		except Exception as exc:
 			result += 'Skip FLOPs analysis: {}\n'.format(exc)
-		# This is a short BF16 evaluation timing on the master rank, using the
-		# model's current wavelet implementation. It is not training throughput.
+		# Measure evaluation throughput on the master rank.
 		if measure_speed:
 			try:
 				dev = next(model.parameters()).device

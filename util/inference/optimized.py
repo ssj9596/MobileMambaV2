@@ -1,9 +1,4 @@
-"""CUDA inference forwards used by the released deployment entrypoint.
-
-Adapted from scripts/benchmark/inference_optimized_forward.py in the research
-implementation. Bindings are per model instance; training and non-CUDA calls
-retain the original forward. The state-space scan remains upstream Mamba2.
-"""
+'Optimized Mamba2 and attention forwards.'
 from types import MethodType
 
 import torch
@@ -131,12 +126,7 @@ def _bind_attention(module):
 
 
 def apply_inference_optimizations(model):
-    """Enable fused direction-merge/RMSNorm and native-dtype attention.
-
-    The merge kernel supports the released two-direction, single-group gated
-    RMSNorm configuration. Unsupported instances raise before any binding is
-    changed. Parameters, buffers, state-dict keys, and class methods are intact.
-    """
+    'Enable fused merge, RMSNorm and attention.'
     from model.lib_mamba import mamba2_ss2d as implementation
     from model.mobilemambav2 import MambaVisionAttention
     from .fused_merge_norm import merge_norm

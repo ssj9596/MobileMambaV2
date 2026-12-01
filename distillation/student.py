@@ -4,13 +4,7 @@ from torch.nn import AdaptiveAvgPool2d, Module
 
 
 class MobileMambaLightlyWrapper(Module):
-    """Expose a MobileMamba backbone through LightlyTrain's model protocol.
-
-    ``forward_features`` intentionally returns the *raw* final stage map.  The
-    Lightly v3 method owns the two 608->teacher-dimension projection heads and
-    the L2 normalization, so adding a DINO-specific LayerNorm here would change
-    the method's objective.
-    """
+    'MobileMambaV2 adapter for LightlyTrain.'
 
     def __init__(self, model: Module, feature_dim: int = 608) -> None:
         super().__init__()
@@ -50,9 +44,7 @@ class MobileMambaLightlyWrapper(Module):
         return self._model
 
     def architecture_info(self) -> dict[str, str]:
-        # MobileMamba combines convolution, Mamba and local attention blocks.
-        # ``hybrid`` selects Lightly's default transformer-style AdamW recipe
-        # (including automatic weight_decay=0.04 for DistillationV3).
+        # Use the LightlyTrain hybrid AdamW recipe.
         return {"model_type": "hybrid", "norm_type": "batchnorm"}
 
     def forward(self, x: Tensor) -> Tensor:

@@ -1,4 +1,4 @@
-"""Download and prepare the datasets used by MobileMambaV2. Run from the release root."""
+'Prepare ImageNet, COCO, ADE20K and Meta-World data.'
 
 import argparse
 import fcntl
@@ -101,8 +101,7 @@ def archive(url, size, cache):
 
 
 def extract(dataset, path, dest):
-    # Select the release layout explicitly. CortexBench's archive also contains
-    # a duplicate tree with the publisher's original directory prefix.
+    # Extract the canonical CortexBench directory tree.
     with ZipFile(path) as bundle:
         for entry in bundle.infolist():
             parts = Path(entry.filename).parts

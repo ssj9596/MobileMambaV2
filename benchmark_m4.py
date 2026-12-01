@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Measure batch-one CPU/Metal latency with a complete MobileMambaV2 model.
-
-The runtime is eager PyTorch with native CPU/Metal operators and a complete
-Torch SSD scan. Timings describe this runtime and the reported thread settings.
-"""
+'Measure CPU or MPS inference latency.'
 import argparse
 import json
 import os
@@ -15,7 +11,7 @@ import subprocess
 import sys
 import time
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
 
@@ -40,7 +36,7 @@ def main():
     if os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK", "0") != "0":
         p.error("Unset PYTORCH_ENABLE_MPS_FALLBACK to prevent CPU fallback during Metal timing")
     import torch
-    from deployment.m4 import load_model, synchronize
+    from util.inference.m4 import load_model, synchronize
     torch.set_num_threads(args.threads)
     torch.manual_seed(0)
     size = args.size or runpy.run_path(args.config)["size"]

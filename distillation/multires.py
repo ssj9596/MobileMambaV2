@@ -1,12 +1,4 @@
-"""Batch-homogeneous 256/512 extension for Lightly DistillationV3.
-
-Lightly's stock ``random_resize`` changes the crop scale but keeps one fixed
-output size.  This module adds a deliberately small extension for MobileMamba:
-the sampler chooses one resolution for a whole batch, and the transform emits
-the ordinary *single* DistillationV3 view at that resolution.  Consequently
-DistillationV3 computes both its pooled (global) and spatial (local) losses on
-the same-resolution input.  A 2:1 ``256:512`` batch schedule is supported.
-"""
+'Mixed-resolution feature distillation.'
 
 from __future__ import annotations
 
@@ -38,9 +30,7 @@ from lightly_train.types import ImageSizeTuple, TransformInput, TransformOutput
 class MultiResolutionDistillationV3TransformArgs(DistillationV3TransformArgs):
     """Transform settings shared by the supported batch resolutions."""
 
-    # ``image_size`` remains the largest/default size for Lightly's config and
-    # normalization validation.  ``resolution_sizes`` controls the dispatcher
-    # used by the LMDB dataset when a sampler supplies ``_resolution``.
+    # Keep image_size as the default; dispatch batches with resolution_sizes.
     image_size: ImageSizeTuple = (512, 512)
     resolution_sizes: tuple[int, ...] = (256, 512)
     resolution_ratio: tuple[int, ...] = (2, 1)
@@ -70,13 +60,7 @@ def _make_view_transform(
 
 
 class MultiResolutionDistillationV3Transform(MethodTransform):
-    """Dispatch one ordinary DistillationV3 view by batch-sampler resolution.
-
-    The dataset adds ``_resolution`` to the transform input.  For callers that
-    use the transform directly, the largest configured resolution is used.
-    Only one view is returned: the upstream DistillationV3 method then feeds
-    that same view to both its global and local loss branches.
-    """
+    'Select the transform for the current batch resolution.'
 
     def __init__(self, transform_args: MultiResolutionDistillationV3TransformArgs):
         super().__init__(transform_args=transform_args)
@@ -93,8 +77,7 @@ class MultiResolutionDistillationV3Transform(MethodTransform):
         }
 
     def __call__(self, input: TransformInput) -> TransformOutput:
-        # ``TypedDict`` intentionally does not expose this project-local key;
-        # use a runtime lookup so ordinary Lightly transforms remain compatible.
+        # Read the batch sampler resolution hint.
         requested = input.get("_resolution")  # type: ignore[typeddict-item]
         size = int(requested) if requested is not None else max(self.resolution_sizes)
         try:
@@ -103,10 +86,7 @@ class MultiResolutionDistillationV3Transform(MethodTransform):
             raise ValueError(
                 f"Unsupported batch resolution {size}; expected {self.resolution_sizes}"
             ) from exc
-        # Do not forward the dispatcher-only key to Albumentations.  Current
-        # Albumentations accepts unknown keys in non-strict mode, but older
-        # releases reject them; stripping it keeps this extension version
-        # independent and prevents metadata leakage into the returned view.
+        # Remove the resolution hint before applying Albumentations.
         transform_input = dict(input)
         transform_input.pop("_resolution", None)
         return [transform(transform_input)]  # type: ignore[arg-type]
@@ -125,14 +105,7 @@ class MultiResolutionDistillationV3(DistillationV3):
 
 
 class ResolutionBatchSampler(Sampler[list[tuple[int, int]]]):
-    """Yield distributed, batch-homogeneous resolution batches.
-
-    ``resolution_ratio=(2,1)`` yields two 256 batches for every 512 batch.  A
-    fresh source permutation is generated on every iterator, while all ranks
-    derive the same global batches and take disjoint contiguous local shards.
-    The rank/world-size are read lazily so Lightning DDP child processes see
-    their final environment even though the DataLoader is built beforehand.
-    """
+    'Sample distributed batches with a shared resolution.'
 
     def __init__(
         self,
@@ -206,18 +179,7 @@ class ResolutionBatchSampler(Sampler[list[tuple[int, int]]]):
 
 
 class ResolutionBatchSamplerEpochCallback(Callback):
-    """Synchronize a resolution sampler with Lightning's epoch counter.
-
-    PyTorch's standard ``DistributedSampler`` is normally responsible for
-    receiving ``set_epoch`` calls from Lightning.  The project sampler is
-    deliberately used with ``use_distributed_sampler=False`` because it shards
-    each global batch itself, so Lightning otherwise has no way to restore the
-    sampler's epoch when a run is resumed.  This tiny runtime-only callback
-    makes a resumed run start its 256/512 schedule at the actual
-    ``trainer.current_epoch``.  It also handles a partially consumed iterator
-    (for example ``limit_train_batches`` in a smoke test) without relying on
-    the generator reaching its final ``self.epoch += 1`` statement.
-    """
+    'Update the resolution sampler at each epoch.'
 
     @staticmethod
     def _set_epoch(loader: Any, epoch: int) -> bool:
@@ -245,8 +207,7 @@ class ResolutionBatchSamplerEpochCallback(Callback):
                     or found
                 )
             return found
-        # Lightning's CombinedLoader exposes the underlying iterable through
-        # ``iterables`` in some releases.
+        # Support Lightning CombinedLoader.
         iterables = getattr(loader, "iterables", None)
         if iterables is not None and iterables is not loader:
             return ResolutionBatchSamplerEpochCallback._set_epoch(iterables, epoch)

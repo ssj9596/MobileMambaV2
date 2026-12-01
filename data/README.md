@@ -12,15 +12,15 @@
 Place `ILSVRC2012_img_train.tar`, `ILSVRC2012_img_val.tar` and `ILSVRC2012_devkit_t12.tar.gz` in the same directory:
 
 ```sh
-python tools/prepare_data.py imagenet --archives /path/to/ilsvrc2012
+python data/prepare.py imagenet --archives /path/to/ilsvrc2012
 ```
 
 ## COCO, ADE20K and Meta-World
 
 ```sh
-python tools/prepare_data.py coco
-python tools/prepare_data.py ade20k
-python tools/prepare_data.py metaworld
+python data/prepare.py coco
+python data/prepare.py ade20k
+python data/prepare.py metaworld
 ```
 
 ## Directory structure

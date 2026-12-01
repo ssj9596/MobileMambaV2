@@ -1,8 +1,4 @@
-"""CUDA inference-only bidirectional merge + gated RMSNorm kernel.
-
-Preserves the low-precision rounding of the original direction sum. Uses the
-original normalization weights/epsilon/gate order; never changes checkpoints.
-"""
+'Bidirectional merge and gated RMSNorm kernel.'
 import torch
 import triton
 import triton.language as tl

@@ -80,8 +80,7 @@ def calibrate(checkpoint, cache, out, *, samples=1024, demos=20, seed=17,
     with torch.no_grad():
         model.input_bn.running_mean.copy_(mean)
         model.input_bn.running_var.copy_(variance)
-    # No optimizer update and no reset of num_batches_tracked. Keep config and
-    # epoch intact; only the two running-statistic buffers change in the policy.
+    # Update only the BatchNorm running mean and variance.
     state = deepcopy(ck["policy"])
     state["input_bn.running_mean"].copy_(mean.cpu())
     state["input_bn.running_var"].copy_(variance.cpu())
@@ -90,8 +89,7 @@ def calibrate(checkpoint, cache, out, *, samples=1024, demos=20, seed=17,
     try:
         with handle:
             torch.save({"policy": state, "epoch": ck["epoch"], "config": cfg}, handle)
-        # Publish the completed file atomically without replacing an existing
-        # destination, including one created after the initial existence check.
+        # Publish atomically without overwriting the destination.
         os.link(temporary, out)
         temporary.unlink()
     except BaseException:
