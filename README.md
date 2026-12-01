@@ -36,12 +36,17 @@ Official [PyTorch](https://pytorch.org/) implementation of **MobileMambaV2: Scal
 
 ## DINOv3 Feature Distillation
 
-| Model | #Params | k-NN Top-1 (256×256) | k-NN Top-1 (512×512) | Checkpoint | Log |
-| --- | --- | --- | --- | --- | --- |
-| MobileMambaV2-B‡ | 17.4M | 78.6 | 79.2 | [checkpoint](https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/B/mobilemambav2_b_dinov3.pth) | [log](https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/B/mobilemambav2_b_dinov3.txt) |
-| MobileMambaV2-L1‡ | 31.6M | 80.2 | 80.9 | [checkpoint](https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L1/mobilemambav2_l1_dinov3.pth) | [log](https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L1/mobilemambav2_l1_dinov3.txt) |
-| MobileMambaV2-L2‡ | 59.8M | 81.8 | 82.3 | [checkpoint](https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L2/mobilemambav2_l2_dinov3.pth) | [log](https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L2/mobilemambav2_l2_dinov3.txt) |
-| MobileMambaV2-L3‡ | 132.2M | 82.9 | 82.9 | [checkpoint](https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L3/mobilemambav2_l3_dinov3.pth) | [log](https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L3/mobilemambav2_l3_dinov3.txt) |
+<table>
+<thead>
+<tr><th width="300">Model</th><th width="120">#Params</th><th width="180">k-NN Top-1<br>256×256</th><th width="180">k-NN Top-1<br>512×512</th><th width="140">Checkpoint</th><th width="70">Log</th></tr>
+</thead>
+<tbody>
+<tr><td>MobileMambaV2&#8209;B‡</td><td>17.4M</td><td>78.6</td><td>79.2</td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/B/mobilemambav2_b_dinov3.pth">checkpoint</a></td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/B/mobilemambav2_b_dinov3.txt">log</a></td></tr>
+<tr><td>MobileMambaV2&#8209;L1‡</td><td>31.6M</td><td>80.2</td><td>80.9</td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L1/mobilemambav2_l1_dinov3.pth">checkpoint</a></td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L1/mobilemambav2_l1_dinov3.txt">log</a></td></tr>
+<tr><td>MobileMambaV2&#8209;L2‡</td><td>59.8M</td><td>81.8</td><td>82.3</td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L2/mobilemambav2_l2_dinov3.pth">checkpoint</a></td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L2/mobilemambav2_l2_dinov3.txt">log</a></td></tr>
+<tr><td>MobileMambaV2&#8209;L3‡</td><td>132.2M</td><td>82.9</td><td>82.9</td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L3/mobilemambav2_l3_dinov3.pth">checkpoint</a></td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/distillation/L3/mobilemambav2_l3_dinov3.txt">log</a></td></tr>
+</tbody>
+</table>
 
 ## Object Detection and Instance Segmentation on COCO 2017
 
@@ -58,7 +63,7 @@ Official [PyTorch](https://pytorch.org/) implementation of **MobileMambaV2: Scal
 
 <table width="100%">
 <thead>
-<tr><th width="28%">Backbone</th><th width="8%">AP</th><th width="8%">AP50</th><th width="8%">AP75</th><th width="8%">APS</th><th width="8%">APM</th><th width="8%">APL</th><th width="8%">Config</th><th width="8%">Checkpoint</th><th width="8%">Log</th></tr>
+<tr><th width="260">Backbone</th><th width="85">AP</th><th width="85">AP50</th><th width="85">AP75</th><th width="85">APS</th><th width="85">APM</th><th width="85">APL</th><th width="90">Config</th><th width="140">Checkpoint</th><th width="70">Log</th></tr>
 </thead>
 <tbody>
 <tr><td>MobileMambaV2&#8209;B1</td><td>39.5</td><td>59.9</td><td>42.1</td><td>21.8</td><td>43.0</td><td>53.4</td><td><a href="https://github.com/ssj9596/MobileMambaV2/blob/main/configs/COCO/RetinaNet/B1/config.py">config</a></td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/downstream/COCO/RetinaNet/B1/mobilemambav2_b1_coco_retinanet.pth">checkpoint</a></td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/downstream/COCO/RetinaNet/B1/mobilemambav2_b1_coco_retinanet.txt">log</a></td></tr>
@@ -70,7 +75,7 @@ Official [PyTorch](https://pytorch.org/) implementation of **MobileMambaV2: Scal
 
 <table width="100%">
 <thead>
-<tr><th width="28%">Backbone</th><th width="8%">Box AP</th><th width="8%">Box AP50</th><th width="8%">Box AP75</th><th width="8%">Mask AP</th><th width="8%">Mask AP50</th><th width="8%">Mask AP75</th><th width="8%">Config</th><th width="8%">Checkpoint</th><th width="8%">Log</th></tr>
+<tr><th width="260">Backbone</th><th width="85">Box<br>AP</th><th width="85">Box<br>AP50</th><th width="85">Box<br>AP75</th><th width="85">Mask<br>AP</th><th width="85">Mask<br>AP50</th><th width="85">Mask<br>AP75</th><th width="90">Config</th><th width="140">Checkpoint</th><th width="70">Log</th></tr>
 </thead>
 <tbody>
 <tr><td>MobileMambaV2&#8209;B1</td><td>40.1</td><td>61.6</td><td>43.4</td><td>36.8</td><td>58.5</td><td>39.2</td><td><a href="https://github.com/ssj9596/MobileMambaV2/blob/main/configs/COCO/MaskRCNN/B1/config.py">config</a></td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/downstream/COCO/MaskRCNN/B1/mobilemambav2_b1_coco_maskrcnn.pth">checkpoint</a></td><td><a href="https://huggingface.co/MochunniaN1/MobileMambaV2/blob/main/weights/downstream/COCO/MaskRCNN/B1/mobilemambav2_b1_coco_maskrcnn.txt">log</a></td></tr>
