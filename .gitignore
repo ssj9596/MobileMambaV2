@@ -1,0 +1,24 @@
+# Local environments and generated files
+.venv*/
+__pycache__/
+*.py[cod]
+.DS_Store
+*.egg-info/
+build/
+dist/
+runs/
+wandb/
+*.tmp
+*.part
+
+# Datasets (keep dataset source code tracked)
+data/imagenet/
+data/coco/
+data/ade/
+data/metaworld-expert-v1.0/
+
+# Large checkpoints are distributed separately from source control.
+*.pth
+*.pt
+*.safetensors
+*.bin

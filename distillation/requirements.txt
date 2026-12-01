@@ -1,0 +1,5 @@
+lightly-train==0.16.4
+albumentations==2.0.8
+pytorch-lightning==2.6.5
+torchmetrics==1.9.0
+git+https://github.com/mapillary/inplace_abn.git@24fc791e6d4796a1639e7a5dce6fa67377e51a3e
